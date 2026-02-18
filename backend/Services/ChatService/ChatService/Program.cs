@@ -14,7 +14,7 @@ builder.Services.AddDbContext<ChatDbContext>(options =>
 );
 
 // Add application services
-builder.Services.AddScoped<IChatService, ChatService.Services.ChatService>();
+builder.Services.AddScoped<IChatService, ChatServiceImpl>();
 builder.Services.AddScoped<IAnthropicService, AnthropicService>();
 builder.Services.AddHttpClient<IAnthropicService, AnthropicService>();
 
