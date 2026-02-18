@@ -1,8 +1,17 @@
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+// Add services
+builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", builder =>
+    {
+        builder.AllowAnyOrigin()
+            .AllowAnyMethod()
+            .AllowAnyHeader();
+    });
+});
 
 var app = builder.Build();
 
@@ -10,32 +19,67 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "API Gateway");
+    });
 }
 
 app.UseHttpsRedirection();
+app.UseCors("AllowAll");
+app.UseAuthorization();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+app.MapControllers();
 
-app.MapGet("/weatherforecast", () =>
+// Gateway routes - proxy to microservices
+app.MapPost("/api/auth/send-otp", async (HttpClient client, Shared.DTOs.AuthLoginRequest request) =>
 {
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+    return await client.PostAsJsonAsync("http://localhost:5001/api/auth/send-otp", request);
+});
+
+app.MapPost("/api/auth/verify-otp", async (HttpClient client, Shared.DTOs.AuthVerifyOtpRequest request) =>
+{
+    return await client.PostAsJsonAsync("http://localhost:5001/api/auth/verify-otp", request);
+});
+
+app.MapPost("/api/auth/register", async (HttpClient client, Shared.DTOs.AuthRegisterRequest request) =>
+{
+    return await client.PostAsJsonAsync("http://localhost:5001/api/auth/register", request);
+});
+
+app.MapPost("/api/shops", async (HttpClient client, Shared.DTOs.CreateShopRequest request) =>
+{
+    return await client.PostAsJsonAsync("http://localhost:5002/api/shops", request);
+});
+
+app.MapGet("/api/shops/{id}", async (HttpClient client, Guid id) =>
+{
+    return await client.GetAsync($"http://localhost:5002/api/shops/{id}");
+});
+
+app.MapPost("/api/shops/nearby", async (HttpClient client, Shared.DTOs.NearbyShopsRequest request) =>
+{
+    return await client.PostAsJsonAsync("http://localhost:5002/api/shops/nearby", request);
+});
+
+app.MapPost("/api/products/{shopId}", async (HttpClient client, Guid shopId, Shared.DTOs.CreateProductRequest request) =>
+{
+    return await client.PostAsJsonAsync($"http://localhost:5003/api/products/shop/{shopId}", request);
+});
+
+app.MapGet("/api/products/{id}", async (HttpClient client, Guid id) =>
+{
+    return await client.GetAsync($"http://localhost:5003/api/products/{id}");
+});
+
+app.MapPost("/api/orders", async (HttpClient client, Shared.DTOs.CreateOrderRequest request) =>
+{
+    return await client.PostAsJsonAsync("http://localhost:5004/api/orders", request);
+});
+
+app.MapGet("/api/orders/{id}", async (HttpClient client, Guid id) =>
+{
+    return await client.GetAsync($"http://localhost:5004/api/orders/{id}");
+});
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
