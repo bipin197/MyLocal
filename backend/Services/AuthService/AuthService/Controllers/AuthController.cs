@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Shared.DTOs;
 using AuthService.Services;
 
@@ -169,7 +170,7 @@ public class AuthController : ControllerBase
             if (string.IsNullOrWhiteSpace(request.RefreshToken))
                 return BadRequest(new { message = "Refresh token is required" });
 
-            var user = _dbContext.Users.FirstOrDefault(u => u.RefreshToken == request.RefreshToken);
+            var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.RefreshToken == request.RefreshToken);
 
             if (user == null || user.RefreshTokenExpiry < DateTime.UtcNow)
                 return Unauthorized(new TokenRefreshResponse

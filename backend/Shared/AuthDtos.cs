@@ -53,3 +53,36 @@ public class TokenRefreshResponse
     public string? Token { get; set; }
     public string Message { get; set; } = null!;
 }
+
+public class WhatsAppMessage
+{
+    public string PhoneNumber { get; set; } = null!;
+    public string Message { get; set; } = null!;
+}
+
+public class WhatsAppSendResponse
+{
+    public bool Success { get; set; }
+    public string Message { get; set; } = null!;
+    public string? MessageId { get; set; }
+}
+
+public class WhatsAppWebhookRequest
+{
+    public string? Entry { get; set; }
+    public string? Changes { get; set; }
+    public string? Value { get; set; }
+}
+
+public class WhatsAppWebhookVerification
+{
+    public string HubMode { get; set; } = null!;
+    public string HubChallenge { get; set; } = null!;
+    public string HubVerifyToken { get; set; } = null!;
+}
+
+public class WhatsAppOtpMessage
+{
+    public string PhoneNumber { get; set; } = null!;
+    public string OtpCode { get; set; } = null!;
+}
